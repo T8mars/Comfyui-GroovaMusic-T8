@@ -1,0 +1,133 @@
+{
+  "T8GroovaLoader": {
+    "display_name": "GroovaMusic · 加载模型",
+    "inputs": {
+      "directory": {
+        "name": "模型目录",
+        "tooltip": "选择包含 groova 和 msvae 的上一级目录，auto 使用首个已注册模型。"
+      },
+      "device": {
+        "name": "设备",
+        "tooltip": "auto 跟随 ComfyUI，CPU 只适合短测。"
+      },
+      "acceleration": {
+        "name": "加速方式",
+        "tooltip": "balanced 合并投影，reference 使用独立投影，cuda_graph 为实验功能。cpu_int8 为 CPU 近似预览，音质和旋律可能变化。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "模型"
+      }
+    }
+  },
+  "T8GroovaGenerate": {
+    "display_name": "GroovaMusic · 生成歌曲",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "style_prompt": {
+        "name": "曲风与人声提示"
+      },
+      "lyrics": {
+        "name": "分段歌词"
+      },
+      "seed": {
+        "name": "种子"
+      },
+      "cot": {
+        "name": "先写 ABC 乐谱",
+        "tooltip": "先规划乐谱再演唱。写谱增加等待时间，关闭后 ABC 输出为空。"
+      },
+      "seconds": {
+        "name": "时长上限（秒，0 自动）",
+        "tooltip": "填 0 或 2～400，歌曲可能提前结束。时长上限不保证唱满。"
+      },
+      "options": {
+        "name": "采样设置"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "音频"
+      },
+      "1": {
+        "name": "ABC 乐谱"
+      },
+      "2": {
+        "name": "实际种子"
+      },
+      "3": {
+        "name": "实际时长（秒）"
+      },
+      "4": {
+        "name": "生成报告"
+      }
+    }
+  },
+  "T8GroovaSampling": {
+    "display_name": "GroovaMusic · 采样设置",
+    "inputs": {
+      "steps": {
+        "name": "每块采样步数",
+        "tooltip": "每个声学块的流匹配步数，建议从 40 开始。"
+      },
+      "cfg": {
+        "name": "引导强度 CFG"
+      },
+      "abc_tokens": {
+        "name": "ABC 上限"
+      },
+      "temperature": {
+        "name": "ABC 温度"
+      },
+      "top_p": {
+        "name": "ABC Top P"
+      },
+      "chunk_seconds": {
+        "name": "分块解码（秒，0 整曲）",
+        "tooltip": "0 为整曲归一化，1～30 为分块解码。两种方式都在结束后输出完整音频。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "采样设置"
+      }
+    }
+  },
+  "T8GroovaCheck": {
+    "display_name": "GroovaMusic · 环境检查",
+    "inputs": {
+      "directory": {
+        "name": "模型目录",
+        "tooltip": "选择包含 groova 和 msvae 的上一级目录，auto 使用首个已注册模型。"
+      },
+      "verify_hashes": {
+        "name": "完整校验 SHA-256",
+        "tooltip": "关闭时只检查目录和文件。开启后读取并校验约 12.38 GB 数据。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "检查报告"
+      }
+    }
+  },
+  "T8GroovaRelease": {
+    "display_name": "GroovaMusic · 卸载模型",
+    "inputs": {
+      "model": {
+        "name": "模型"
+      },
+      "audio": {
+        "name": "生成完成后卸载（接音频）"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "卸载结果"
+      }
+    }
+  }
+}

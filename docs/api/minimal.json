@@ -1,0 +1,53 @@
+{
+  "1": {
+    "class_type": "T8GroovaLoader",
+    "inputs": {
+      "directory": "auto",
+      "device": "auto",
+      "acceleration": "balanced"
+    }
+  },
+  "2": {
+    "class_type": "T8GroovaGenerate",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "style_prompt": "Mandarin indie pop, warm clear lead vocal, upright piano, soft brushed drums, an intimate chorus",
+      "lyrics": "[verse]\n晚风推开窗 把一页纸吹远\n一盏小小的灯 停在河岸边\n[chorus]\n我把远方折成船 让它靠在你身边\n等一场细雨落完 我们就遇见",
+      "seed": 42,
+      "cot": false,
+      "seconds": 35
+    }
+  },
+  "3": {
+    "class_type": "PreviewAudio",
+    "inputs": {
+      "audio": [
+        "2",
+        0
+      ]
+    }
+  },
+  "4": {
+    "class_type": "SaveAudioAdvanced",
+    "inputs": {
+      "audio": [
+        "2",
+        0
+      ],
+      "filename_prefix": "audio/Groova",
+      "format": "flac"
+    }
+  },
+  "5": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "2",
+        4
+      ]
+    }
+  }
+}

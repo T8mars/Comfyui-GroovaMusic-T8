@@ -1,0 +1,15 @@
+[project]
+name = "comfyui-groovamusic-t8"
+version = "1.0.0"
+description = "Native, in-process GroovaMusic Producer research nodes for ComfyUI by T8star"
+requires-python = ">=3.10"
+dependencies = ["safetensors>=0.5.2", "tokenizers>=0.20"]
+
+[project.urls]
+Repository = "https://github.com/T8mars/Comfyui-GroovaMusic-T8"
+Documentation = "https://github.com/T8mars/Comfyui-GroovaMusic-T8#readme"
+Issues = "https://github.com/T8mars/Comfyui-GroovaMusic-T8/issues"
+
+[tool.comfy]
+PublisherId = "t8star"
+DisplayName = "GroovaMusic · T8"

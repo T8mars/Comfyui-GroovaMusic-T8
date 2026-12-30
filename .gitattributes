@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*LICENSE.txt -text
+/tests export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
