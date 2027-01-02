@@ -114,7 +114,8 @@ def _remember(path, stamp):
 
 def inspect(root, *, deep=False, progress=None, force=False, receipt=None, main_reader=None):
     root = Path(root).expanduser().resolve()
-    if root.name.lower() in ("groova", "msvae") and (root.parent / "groova").is_dir():
+    if (root.name.lower() in ("groova", "msvae") and not (root / "groova").is_dir()
+            and (root.parent / "groova").is_dir()):
         raise ValueError(f"请选择包含 groova 和 msvae 的上一级目录 / Select parent: {root.parent}")
     stamp = identity(root)
     errors = []

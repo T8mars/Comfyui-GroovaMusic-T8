@@ -102,9 +102,48 @@ class Inputs(unittest.TestCase):
         api = json.loads((root / "docs/api/minimal.json").read_text(encoding="utf8"))
         self.assertEqual(api["3"]["inputs"]["audio"], api["4"]["inputs"]["audio"])
 
+    def test_shared_comparison_and_visible_release(self):
+        graphs = Path(__file__).resolve().parents[1] / "example_workflows"
+        for path in graphs.glob("*.json"):
+            graph = json.loads(path.read_text(encoding="utf8"))
+            nodes = {n["id"]: n for n in graph["nodes"]}
+            links = {idx: (src, slot, dst, pin) for idx, src, slot, dst, pin, _ in graph["links"]}
+            scale = graph["extra"]["ds"]["scale"]
+            dx, dy = graph["extra"]["ds"]["offset"]
+            self.assertGreaterEqual(scale, 0.65)
+            for node in nodes.values():
+                x, y = node["pos"]
+                width, height = node["size"]
+                self.assertGreater((x + dx) * scale, 55)
+                self.assertGreater((y + dy - 30) * scale, 90)
+                self.assertLess((x + dx + width) * scale, 1020)
+                self.assertLess((y + dy + height) * scale, 715)
+                self.assertEqual(len(node["inputs"]), len({i["name"] for i in node["inputs"]}))
+                for pin, socket in enumerate(node["inputs"]):
+                    if socket["link"]:
+                        self.assertEqual(links[socket["link"]][2:], (node["id"], pin))
+            if path.name.startswith("03-"):
+                a, b = sorted((n for n in nodes.values() if n["type"] == "T8GroovaGenerate"),
+                              key=lambda n: n["widgets_values"][4])
+                def source(n, name):
+                    return links[next(i["link"] for i in n["inputs"] if i["name"] == name)][:2]
+                self.assertFalse(a["widgets_values"][4])
+                self.assertTrue(b["widgets_values"][4])
+                self.assertEqual(source(a, "model"), source(b, "model"))
+                self.assertEqual(source(b, "seed"), (a["id"], 2))
+                for field in ("style_prompt", "lyrics"):
+                    self.assertEqual(source(a, field), source(b, field))
+                    self.assertEqual(nodes[source(a, field)[0]]["type"], "PrimitiveStringMultiline")
+                self.assertNotEqual(source(a, "style_prompt"), source(a, "lyrics"))
+            if path.name.startswith("04-"):
+                release, = (n for n in nodes.values() if n["type"] == "T8GroovaRelease")
+                self.assertTrue(release["inputs"][1]["link"])
+                wire, = release["outputs"][0]["links"]
+                self.assertEqual(nodes[links[wire][2]]["type"], "PreviewAny")
+
     def test_health_check_and_receipt(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "模型 library"
+            root = Path(tmp) / "模型 library" / "groova"
             receipt = Path(tmp) / "user" / "receipt"
             entries = {"config.json": dict(model_type="groovamusic", sampling_rate=48000, audio_channels=2),
                        "groova/config.json": dict(patch_size=4, feat_dim=64, max_length=9000),

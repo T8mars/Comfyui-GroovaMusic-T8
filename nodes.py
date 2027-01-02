@@ -17,7 +17,8 @@ NOTICE = "Local non-commercial academic research only. 仅限本机非商业学�
 
 def model_input():
     return io.Combo.Input("directory", options=list(choices()), default="auto",
-                          tooltip="ComfyUI/models/GroovaMusic or extra_model_paths.yaml → groovamusic")
+                          tooltip="auto uses the first directory that passes the quick check. "
+                                  "Set ComfyUI/models/GroovaMusic or register groovamusic in extra_model_paths.yaml.")
 
 
 class Loader(io.ComfyNode):
@@ -46,10 +47,15 @@ class Generate(io.ComfyNode):
                          description=NOTICE + " One stereo song, 48 kHz. Duration is a ceiling.", category=GROUP,
                          inputs=[
                              MODEL.Input("model"),
-                             io.String.Input("style_prompt", default=PROMPT, multiline=True, dynamic_prompts=False),
-                             io.String.Input("lyrics", default=LYRICS, multiline=True, dynamic_prompts=False),
+                             io.String.Input("style_prompt", default=PROMPT, multiline=True, dynamic_prompts=False,
+                                             placeholder="曲风、语言、人声和乐器 / Style, voice and instruments",
+                                             tooltip="Style, language, vocal character and instrumentation."),
+                             io.String.Input("lyrics", default=LYRICS, multiline=True, dynamic_prompts=False,
+                                             placeholder="分段歌词 / Lyrics\n[verse]\n…\n[chorus]\n…",
+                                             tooltip="Enter lyrics here. Use [verse] and [chorus] on their own lines."),
                              io.Int.Input("seed", default=42, min=0, max=MAX_SEED, control_after_generate=True),
-                             io.Boolean.Input("cot", display_name="Plan ABC score", default=False),
+                             io.Boolean.Input("cot", display_name="Plan ABC score", default=False,
+                                              tooltip="Plan the score first. Direct generation leaves the ABC output empty."),
                              io.Int.Input("seconds", display_name="Max seconds (0 = auto)", default=0, min=0,
                                           max=400, tooltip="0 or 2–400. The song can end naturally before this limit."),
                              OPTIONS.Input("options", optional=True)],
@@ -57,10 +63,21 @@ class Generate(io.ComfyNode):
                                   io.Float.Output("duration"), io.String.Output("report")])
 
     @classmethod
+    def validate_inputs(cls, seconds=None):
+        # Linked inputs are supplied only at execution. ComfyUI skips built-in
+        # bounds for this particular widget when a custom validator is defined.
+        if seconds is None or (type(seconds) is int and (seconds == 0 or 2 <= seconds <= 400)):
+            return True
+        return "时长填 0 自动或 2–400 秒，短测建议 2 秒 / Use 0 (auto) or 2–400 seconds."
+
+    @classmethod
     def execute(cls, model, style_prompt, lyrics, seed, cot, seconds, options=None):
         req = Request(style_prompt, lyrics, seed, cot, seconds, options if options is not None else Sampling())
         wave, info = model.run(req)
-        details = {**info, "settings": req.sampling.__dict__}
+        # Keep the key facts visible in a short native Preview Any widget.
+        details = {key: info[key] for key in ("seconds", "seed", "stop_reason", "effective_mode",
+                                             "abc_truncated", "device", "elapsed") if key in info}
+        details.update(info, settings=req.sampling.__dict__, plan_abc=cot, limit_seconds=seconds)
         abc = details.pop("abc")
         return io.NodeOutput({"waveform": wave, "sample_rate": 48000}, abc, seed, info["seconds"],
                              json.dumps(details, ensure_ascii=False, indent=2))
@@ -74,9 +91,12 @@ class Options(io.ComfyNode):
                          inputs=[
                              io.Int.Input("steps", default=40, min=2, max=100, tooltip="Flow steps per audio patch."),
                              io.Float.Input("cfg", default=1.5, min=0.0, max=8.0, step=0.05),
-                             io.Int.Input("abc_tokens", default=3000, min=1, max=8192),
-                             io.Float.Input("temperature", default=0.8, min=0.0, max=2.0, step=0.05),
-                             io.Float.Input("top_p", default=0.95, min=0.01, max=1.0, step=0.01),
+                             io.Int.Input("abc_tokens", display_name="ABC token limit", default=3000, min=1, max=8192,
+                                          tooltip="Only used with score planning. Reduce if the context budget is exceeded."),
+                             io.Float.Input("temperature", display_name="ABC temperature", default=0.8, min=0.0, max=2.0, step=0.05,
+                                            tooltip="Only for score planning. 0 uses greedy decoding."),
+                             io.Float.Input("top_p", display_name="ABC top p", default=0.95, min=0.01, max=1.0, step=0.01,
+                                            tooltip="Only for score planning with temperature above 0."),
                              io.Int.Input("chunk_seconds", default=0, min=0, max=30,
                                           tooltip="0 normalizes the full song. 1–30 decodes in chunks and preserves gain.")],
                          outputs=[OPTIONS.Output("options")])
@@ -101,7 +121,7 @@ class Diagnostics(io.ComfyNode):
     @classmethod
     def execute(cls, directory, verify_hashes):
         import torch
-        lines = [f"GroovaMusic T8 · {VERSION}", NOTICE]
+        lines = [f"GroovaMusic T8 · {VERSION}"]
         for name in ("torch", "safetensors", "tokenizers"):
             try:
                 lines.append(f"{name} {metadata.version(name)}")
@@ -117,10 +137,17 @@ class Diagnostics(io.ComfyNode):
         else:
             lines.append("CPU · very slow, use short tests only")
         try:
-            info = checkpoint.inspect(resolve(directory), deep=verify_hashes, force=verify_hashes, progress=Progress())
+            info = checkpoint.inspect(resolve(directory), deep=verify_hashes, force=verify_hashes,
+                                      progress=Progress(verify_only=True))
+            status = ("已完成 SHA-256 校验 / SHA-256 verified" if verify_hashes else
+                      "快速检查通过 / Quick check passed" +
+                      (" · SHA-256 已缓存 / cached" if info["sha256_verified"] else
+                       " · SHA-256 未检查 / not checked"))
+            lines[1:1] = [status, info["root"]]
             lines.append(json.dumps(info, ensure_ascii=False, indent=2))
         except (OSError, ValueError) as e:
-            lines.extend([str(e), checkpoint.URL])
+            lines[1:1] = ["请检查模型目录 / Check model files", str(e), checkpoint.URL]
+        lines.append(NOTICE)
         return io.NodeOutput("\n".join(lines))
 
 
@@ -138,4 +165,5 @@ class Release(io.ComfyNode):
 
     @classmethod
     def execute(cls, model, audio=None):
-        return io.NodeOutput("GroovaMusic · released" if model.release() else "GroovaMusic · already idle")
+        return io.NodeOutput("GroovaMusic · released · 已卸载" if model.release()
+                             else "GroovaMusic · already idle · 当前没有加载模型")

@@ -29,7 +29,13 @@ def choices():
             continue
         for p in [path] + children:
             try:
-                if not p.is_dir() or not any((p / d).exists() for d in ("groova", "msvae")):
+                if not p.is_dir():
+                    continue
+                # Keep an explicitly registered tensor subfolder visible so the
+                # check node can point at its parent instead of an unrelated path.
+                misplaced = (p == path and p.name.lower() in ("groova", "msvae")
+                             and (p / "model.safetensors").is_file())
+                if not misplaced and not any((p / d).is_dir() for d in ("groova", "msvae")):
                     continue
                 key = p.resolve()
                 if key in seen:
@@ -51,17 +57,29 @@ def resolve(name):
     paths = choices()
     if name not in paths:
         raise ValueError("请选择已注册的模型目录 / Select a registered GroovaMusic directory")
+    if name == "auto" and len(paths) > 2:
+        # Preserve registration order and never read weight contents here.
+        # Keep explicit selections exact, including broken ones for diagnostics.
+        for label, path in paths.items():
+            if label == "auto":
+                continue
+            try:
+                checkpoint.inspect(path)
+            except (ValueError, OSError, RuntimeError):
+                continue
+            return path
     return paths[name]
 
 
 class Progress:
-    def __init__(self):
+    def __init__(self, *, verify_only=False):
+        self.verify_only = verify_only
         self.bar = ProgressBar(1000)
         self.last, self.at = -1, 0.0
 
     def __call__(self, stage, current, total):
         mm.throw_exception_if_processing_interrupted()
-        start, width = {"verify": (0, 60), "load": (60, 90), "abc": (150, 160),
+        start, width = {"verify": (0, 1000 if self.verify_only else 60), "load": (60, 90), "abc": (150, 160),
                         "audio": (310, 640), "decode": (950, 50)}[stage]
         step = start + min(width, int(width * current / max(1, total)))
         now = time.monotonic()

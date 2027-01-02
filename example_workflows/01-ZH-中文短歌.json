@@ -1,6 +1,6 @@
 {
   "id": "b4e18f50-e0e7-5f55-971d-fa65b278dd42",
-  "revision": 0,
+  "revision": 1,
   "last_node_id": 5,
   "last_link_id": 4,
   "nodes": [
@@ -12,8 +12,8 @@
         100
       ],
       "size": [
-        325,
-        152
+        315,
+        140
       ],
       "flags": {},
       "order": 0,
@@ -45,17 +45,17 @@
       "id": 2,
       "type": "T8GroovaGenerate",
       "pos": [
-        435,
+        425,
         100
       ],
       "size": [
-        480,
-        655
+        395,
+        650
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
-      "title": "直接生成 · 分段歌词",
+      "title": "直接生成 · 上方曲风，下方歌词",
       "inputs": [
         {
           "name": "model",
@@ -124,12 +124,12 @@
       "id": 3,
       "type": "PreviewAudio",
       "pos": [
-        1040,
+        892,
         100
       ],
       "size": [
-        455,
-        140
+        342,
+        138
       ],
       "flags": {},
       "order": 2,
@@ -161,12 +161,12 @@
       "id": 4,
       "type": "SaveAudioAdvanced",
       "pos": [
-        1040,
-        305
+        892,
+        300
       ],
       "size": [
-        455,
-        180
+        342,
+        168
       ],
       "flags": {},
       "order": 3,
@@ -201,12 +201,12 @@
       "id": 5,
       "type": "PreviewAny",
       "pos": [
-        1040,
-        550
+        892,
+        528
       ],
       "size": [
-        455,
-        245
+        342,
+        228
       ],
       "flags": {},
       "order": 4,
@@ -273,10 +273,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.85,
+      "scale": 0.78,
       "offset": [
-        70,
-        48
+        66,
+        74
       ]
     }
   },

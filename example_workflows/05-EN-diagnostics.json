@@ -1,6 +1,6 @@
 {
   "id": "80b41ea1-4da7-5904-b6bc-50b182704cce",
-  "revision": 0,
+  "revision": 1,
   "last_node_id": 2,
   "last_link_id": 1,
   "nodes": [
@@ -12,7 +12,7 @@
         100
       ],
       "size": [
-        360,
+        335,
         130
       ],
       "flags": {},
@@ -44,12 +44,12 @@
       "id": 2,
       "type": "PreviewAny",
       "pos": [
-        480,
+        450,
         100
       ],
       "size": [
-        620,
-        430
+        595,
+        490
       ],
       "flags": {},
       "order": 1,
@@ -92,10 +92,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.95,
+      "scale": 0.89,
       "offset": [
-        70,
-        48
+        66,
+        74
       ]
     }
   },

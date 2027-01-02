@@ -8,7 +8,7 @@ Generate **48 kHz stereo** songs from a style description and lyrics. Sing direc
 
 ![Native ComfyUI graph with the loader on the left, song inputs in the center, and audio outputs and the report on the right](docs/workflow.png)
 
-The screenshot shows a 2-second CPU check. Workflow 01 ships with a 35-second cap and 40 sampling steps.
+The screenshot shows workflow 04 with a 2-second CPU cap and a release confirmation. Workflow 01 ships with a 35-second cap and 40 sampling steps.
 
 ## Installation
 
@@ -50,9 +50,11 @@ music_library:
 | --- | --- |
 | [01 Short song](example_workflows/01-EN-short-song.json) | Change the lyrics and style. Preview and FLAC export share one generation. |
 | [02 English song with ABC](example_workflows/02-EN-full-song-abc.json) | Plan a score, then sing. Inspect the ABC and truncation flag with Preview Any. |
-| [03 Direct vs. ABC](example_workflows/03-EN-direct-vs-abc.json) | Compare two runs with identical lyrics and seed. |
-| [04 Chunked decoding and release](example_workflows/04-EN-chunked-release.json) | Decode in 10-second pieces. Wire audio into Unload Model to release this instance after synthesis. |
+| [03 Direct vs. ABC](example_workflows/03-EN-direct-vs-abc.json) | Edit the shared style and lyrics once. B uses the seed returned by A for score planning and synthesis. Adjust each time limit separately. |
+| [04 Chunked decoding and release](example_workflows/04-EN-chunked-release.json) | Decode in 10-second pieces. Check Release status after synthesis. Only this model is unloaded. |
 | [05 Diagnostics](example_workflows/05-EN-diagnostics.json) | Check the model path, files, dependencies and precision support without loading model tensors. |
+
+`auto` selects the first registered folder that passes the quick check. Select an incomplete folder explicitly in 05 to see which files are missing. After updating from v1.0.0, open 03 or 04 from Templates to use the new wiring. Saved graphs retain their original connections.
 
 Describe the language, vocal texture, instrumentation, mood and tempo in **Style prompt**. Structure **Lyrics** with line breaks and tags like `[verse]`, `[chorus]`, `[bridge]` and `[outro]`. Key and tempo are suggestions. The public Producer accepts text conditioning only. Covers, cloning, LoRA and external scores are unsupported.
 

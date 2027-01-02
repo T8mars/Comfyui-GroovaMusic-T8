@@ -1,6 +1,6 @@
 {
   "id": "6936e6b5-a935-517a-9e47-79f92a989215",
-  "revision": 0,
+  "revision": 1,
   "last_node_id": 7,
   "last_link_id": 6,
   "nodes": [
@@ -12,8 +12,8 @@
         100
       ],
       "size": [
-        325,
-        152
+        315,
+        140
       ],
       "flags": {},
       "order": 0,
@@ -43,57 +43,17 @@
     },
     {
       "id": 2,
-      "type": "T8GroovaSampling",
-      "pos": [
-        40,
-        325
-      ],
-      "size": [
-        325,
-        260
-      ],
-      "flags": {},
-      "order": 1,
-      "mode": 0,
-      "title": "采样设置 · 每块 40 步",
-      "inputs": [],
-      "outputs": [
-        {
-          "name": "options",
-          "type": "T8_GROOVA_OPTIONS",
-          "links": [
-            2
-          ],
-          "slot_index": 0
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "T8GroovaSampling"
-      },
-      "widgets_values": [
-        40,
-        1.5,
-        3000,
-        0.8,
-        0.95,
-        0
-      ],
-      "color": "#263a45",
-      "bgcolor": "#182734"
-    },
-    {
-      "id": 3,
       "type": "T8GroovaGenerate",
       "pos": [
-        435,
+        425,
         100
       ],
       "size": [
-        480,
-        655
+        395,
+        650
       ],
       "flags": {},
-      "order": 2,
+      "order": 1,
       "mode": 0,
       "title": "先写 ABC 乐谱再演唱",
       "inputs": [
@@ -163,15 +123,55 @@
       "bgcolor": "#182734"
     },
     {
+      "id": 3,
+      "type": "T8GroovaSampling",
+      "pos": [
+        40,
+        315
+      ],
+      "size": [
+        315,
+        228
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "title": "采样设置 · 每块 40 步",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "options",
+          "type": "T8_GROOVA_OPTIONS",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "T8GroovaSampling"
+      },
+      "widgets_values": [
+        40,
+        1.5,
+        3000,
+        0.8,
+        0.95,
+        0
+      ],
+      "color": "#263a45",
+      "bgcolor": "#182734"
+    },
+    {
       "id": 4,
       "type": "PreviewAudio",
       "pos": [
-        1040,
+        892,
         100
       ],
       "size": [
-        455,
-        140
+        342,
+        138
       ],
       "flags": {},
       "order": 3,
@@ -203,12 +203,12 @@
       "id": 5,
       "type": "SaveAudioAdvanced",
       "pos": [
-        1040,
-        305
+        892,
+        300
       ],
       "size": [
-        455,
-        180
+        342,
+        168
       ],
       "flags": {},
       "order": 4,
@@ -243,12 +243,12 @@
       "id": 6,
       "type": "PreviewAny",
       "pos": [
-        1040,
-        550
+        892,
+        528
       ],
       "size": [
-        455,
-        190
+        342,
+        143
       ],
       "flags": {},
       "order": 5,
@@ -280,12 +280,12 @@
       "id": 7,
       "type": "PreviewAny",
       "pos": [
-        1040,
-        805
+        892,
+        730
       ],
       "size": [
-        455,
-        195
+        342,
+        150
       ],
       "flags": {},
       "order": 6,
@@ -319,21 +319,21 @@
       1,
       1,
       0,
-      3,
+      2,
       0,
       "T8_GROOVA_MODEL"
     ],
     [
       2,
-      2,
-      0,
       3,
+      0,
+      2,
       1,
       "T8_GROOVA_OPTIONS"
     ],
     [
       3,
-      3,
+      2,
       0,
       4,
       0,
@@ -341,7 +341,7 @@
     ],
     [
       4,
-      3,
+      2,
       0,
       5,
       0,
@@ -349,7 +349,7 @@
     ],
     [
       5,
-      3,
+      2,
       1,
       6,
       0,
@@ -357,7 +357,7 @@
     ],
     [
       6,
-      3,
+      2,
       4,
       7,
       0,
@@ -368,10 +368,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.74,
+      "scale": 0.73,
       "offset": [
-        70,
-        48
+        66,
+        74
       ]
     }
   },

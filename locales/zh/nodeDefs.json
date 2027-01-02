@@ -4,7 +4,7 @@
     "inputs": {
       "directory": {
         "name": "模型目录",
-        "tooltip": "选择包含 groova 和 msvae 的上一级目录，auto 使用首个已注册模型。"
+        "tooltip": "选择包含 groova 和 msvae 的上一级目录。auto 会按注册顺序查找首个通过快速检查的模型。"
       },
       "device": {
         "name": "设备",
@@ -28,10 +28,12 @@
         "name": "模型"
       },
       "style_prompt": {
-        "name": "曲风与人声提示"
+        "name": "曲风与人声提示",
+        "tooltip": "描述语言、曲风、演唱方式和乐器。下方另一个输入框填写歌词。"
       },
       "lyrics": {
-        "name": "分段歌词"
+        "name": "分段歌词",
+        "tooltip": "用 [verse]、[chorus] 等独立成行的标签区分段落，下面填写要演唱的歌词。"
       },
       "seed": {
         "name": "种子"
@@ -77,13 +79,16 @@
         "name": "引导强度 CFG"
       },
       "abc_tokens": {
-        "name": "ABC 上限"
+        "name": "ABC 上限",
+        "tooltip": "仅在开启「先写 ABC 乐谱」时生效。提示超出上下文时可调低，过低可能导致乐谱截断。"
       },
       "temperature": {
-        "name": "ABC 温度"
+        "name": "ABC 温度",
+        "tooltip": "只影响自动写谱。设为 0 时每次选择概率最高的标记。"
       },
       "top_p": {
-        "name": "ABC Top P"
+        "name": "ABC Top P",
+        "tooltip": "仅在自动写谱且 ABC 温度大于 0 时生效。"
       },
       "chunk_seconds": {
         "name": "分块解码（秒，0 整曲）",
@@ -101,11 +106,11 @@
     "inputs": {
       "directory": {
         "name": "模型目录",
-        "tooltip": "选择包含 groova 和 msvae 的上一级目录，auto 使用首个已注册模型。"
+        "tooltip": "auto 查找首个通过快速检查的目录。想检查某个下载不完整的模型，请单独选中其目录。"
       },
       "verify_hashes": {
         "name": "完整校验 SHA-256",
-        "tooltip": "关闭时只检查目录和文件。开启后读取并校验约 12.38 GB 数据。"
+        "tooltip": "关闭时只检查目录和配置等。开启后会读取并核对约 12.4 GB 数据，耗时取决于硬盘速度。"
       }
     },
     "outputs": {

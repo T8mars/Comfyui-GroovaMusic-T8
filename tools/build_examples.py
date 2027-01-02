@@ -51,7 +51,7 @@ MODEL, SETTINGS = "T8_GROOVA_MODEL", "T8_GROOVA_OPTIONS"
 def write(path, value):
     dst = ROOT / path
     dst.parent.mkdir(exist_ok=True, parents=True)
-    dst.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+    dst.write_bytes((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf8"))
 
 
 def build(number, name, zh):
@@ -77,71 +77,117 @@ def build(number, name, zh):
         dest["inputs"][pin]["link"] = idx
 
     def report(source, slot, box, title):
-        link(source, slot, add("PreviewAny", box, title, [], [("source", "*")], [("STRING", "STRING")]), 0)
+        output = add("PreviewAny", box, title, [], [("source", "*")], [("STRING", "STRING")])
+        link(source, slot, output, 0)
+        return output
 
     green = ("#244840", "#162e29")
     amber = ("#5c442b", "#312619")
     violet = ("#473857", "#291f35")
+    # Native LiteGraph reroutes stay in the workflow. No browser extension.
+    reroutes, extensions = [], []
+
+    def route(dest, pin, *points):
+        lid = dest["inputs"][pin]["link"]
+        parent = None
+        for x, y in points:
+            entry = {"id": len(reroutes) + 1, "pos": [x, y], "linkIds": [lid]}
+            if parent is not None:
+                entry["parentId"] = parent
+            reroutes.append(entry)
+            parent = entry["id"]
+        extensions.append({"id": lid, "parentId": parent})
+
+    def widget_link(source, slot, dest, name):
+        # Retain the widget values as sensible defaults if the user disconnects it.
+        pin = len(dest["inputs"])
+        labels = {"style_prompt": ("曲风", "Style"), "lyrics": ("歌词", "Lyrics"), "seed": ("A 的种子", "Seed from A")}
+        dest["inputs"].append({"name": name, "label": labels[name][0 if zh else 1], "type": source["outputs"][slot]["type"],
+                               "widget": {"name": name}, "link": None})
+        link(source, slot, dest, pin)
+
+    def song(x, y, w, h, title, cot, seconds):
+        node = add("T8GroovaGenerate", [x, y, w, h], title,
+                   [EN_STYLE if number == 2 else PROMPT, EN if number == 2 else LYRICS, 42, "fixed", cot, seconds],
+                   [("model", MODEL), ("options", SETTINGS)],
+                   [("audio", "AUDIO"), ("abc", "STRING"), ("used_seed", "INT"),
+                    ("duration", "FLOAT"), ("report", "STRING")])
+        link(loader, 0, node, 0)
+        return node
+
+    def listen(source, box, title):
+        player = add("PreviewAudio", box, title, [], [("audio", "AUDIO")], [("audio", "AUDIO")], green)
+        link(source, 0, player, 0)
+        return player
+
+    def save(source, box, cot):
+        export = add("SaveAudioAdvanced", box, ("导出 FLAC", "Save FLAC"),
+                     [f"audio/Groova/{number:02d}-" + ("ABC" if cot else "Direct"), "flac"],
+                     [("audio", "AUDIO")], [("audio", "AUDIO")], amber)
+        link(source, 0, export, 0)
+
     if number == 5:
-        check = add("T8GroovaCheck", [40, 100, 360, 130], ("模型与环境检查", "Check local installation"),
+        check = add("T8GroovaCheck", [40, 100, 335, 130], ("模型与环境检查", "Check local installation"),
                     ["auto", False], (), [("report", "STRING")], violet)
-        report(check, 0, [480, 100, 620, 430], ("检查报告 · 缺件与版本", "Setup report · files and versions"))
+        report(check, 0, [450, 100, 595, 490], ("检查报告 · 缺件与版本", "Setup report · files and versions"))
     else:
-        loader = add("T8GroovaLoader", [40, 100, 325, 152],
+        loader = add("T8GroovaLoader", [40, 100, 295 if number == 3 else 315, 140],
                      ("加载模型 · 仅限非商业学术研究", "Model · Academic research only"),
                      ["auto", "auto", "balanced"], (), [("model", MODEL)], violet)
-        options = None
+    if number == 3:
+        # A and B must share actual inputs. Two copies of the same text or seed drift after editing.
+        style = add("PrimitiveStringMultiline", [40, 315, 295, 142],
+                    ("共用曲风与人声", "Shared style and voice"), [PROMPT], (), [("STRING", "STRING")], violet)
+        words = add("PrimitiveStringMultiline", [40, 530, 295, 260],
+                    ("共用分段歌词", "Shared lyrics"), [LYRICS], (), [("STRING", "STRING")], violet)
+        first = song(422, 100, 273, 318, ("A · 直接生成，在此改种子", "A · Direct, set seed here"), False, 45)
+        second = song(422, 530, 273, 318, ("B · 自动写谱，沿用 A 种子", "B · Plan ABC, use seed from A"), True, 45)
+        for take, y, key in [(first, 100, "A"), (second, 530, "B")]:
+            widget_link(style, 0, take, "style_prompt")
+            widget_link(words, 0, take, "lyrics")
+            player = listen(take, [765, y, 272, 140], (key + " · 试听", key + " · Listen"))
+            save(player, [1095, y, 297, 163], take is second)
+        widget_link(first, 2, second, "seed")
+        route(second, 4, (730, 370), (672, 446), (417, 446), (383, 522))
+        report(first, 4, [765, 320, 272, 150], ("A · 生成报告", "A · Report"))
+        report(second, 1, [765, 760, 272, 153], ("B · ABC 乐谱", "B · ABC score"))
+        detail = report(second, 4, [1095, 760, 297, 153], ("B · 生成报告", "B · Report"))
+        route(detail, 0, (734, 673), (799, 710), (1038, 710), (1065, 751))
+    elif number != 5:
+        planned = number == 2
+        title = (("先写 ABC 乐谱再演唱", "Plan ABC, then sing") if planned else
+                 ("直接生成 · 上方曲风，下方歌词", "Direct · style above, lyrics below"))
+        take = song(425, 100, 395, 590 if number == 4 else 650, title, planned, {1: 35, 2: 0, 4: 90}[number])
         if number in (2, 4):
-            options = add("T8GroovaSampling", [40, 325, 325, 260],
+            options = add("T8GroovaSampling", [40, 315, 315, 228],
                           ("采样设置 · 每块 40 步", "Sampling · 40 steps per patch"),
                           [40, 1.5, 3000, 0.8, 0.95, 10 if number == 4 else 0], (), [("options", SETTINGS)])
-        for row in range(2 if number == 3 else 1):
-            offset = row * 795
-            cot = number == 2 or bool(row)
-            song = add("T8GroovaGenerate", [435, 100+offset, 480, 655],
-                       ("先写 ABC 乐谱再演唱", "Plan ABC, then sing") if cot else ("直接生成 · 分段歌词", "Direct · section lyrics"),
-                       [EN_STYLE if number == 2 else PROMPT, EN if number == 2 else LYRICS,
-                        42, "fixed", cot, [0, 35, 0, 45, 90][number]],
-                       [("model", MODEL), ("options", SETTINGS)],
-                       [("audio", "AUDIO"), ("abc", "STRING"), ("used_seed", "INT"),
-                        ("duration", "FLOAT"), ("report", "STRING")])
-            link(loader, 0, song, 0)
-            if options:
-                link(options, 0, song, 1)
-            preview = add("PreviewAudio", [1040, 100+offset, 455, 140],
-                          ("试听 · 48 kHz 双声道", "Listen · 48 kHz stereo"),
-                          [], [("audio", "AUDIO")], [("audio", "AUDIO")], green)
-            link(song, 0, preview, 0)
-            save = add("SaveAudioAdvanced", [1040, 305+offset, 455, 180], ("导出 FLAC", "Save FLAC"),
-                       [f"audio/Groova/{number:02d}-" + ("ABC" if cot else "Direct"), "flac"],
-                       [("audio", "AUDIO")], [("audio", "AUDIO")], amber)
-            link(song, 0, save, 0)
-            if number == 4:
-                unload = add("T8GroovaRelease", [1040, 865, 455, 90], ("完成后卸载本模型", "Release this model after synthesis"),
-                             [], [("model", MODEL), ("audio", "AUDIO")], [("report", "STRING")], violet)
-                link(loader, 0, unload, 0)
-                link(song, 0, unload, 1)
-            if cot:
-                report(song, 1, [1040, 550+offset, 455, 190], ("本次 ABC 乐谱", "Generated ABC"))
-            report(song, 4, [1040, (805 if cot else 550)+offset, 455, 195 if cot else 245],
-                   ("报告 · 时长与结束原因", "Report · duration and stop reason"))
+            link(options, 0, take, 1)
+        listen(take, [892, 100, 342, 138], ("试听 · 48 kHz 双声道", "Listen · 48 kHz stereo"))
+        save(take, [892, 300, 342, 168], planned)
+        summary = ("报告 · 时长与结束原因", "Report · duration and stop reason")
+        if planned:
+            report(take, 1, [892, 528, 342, 143], ("本次 ABC 乐谱", "Generated ABC"))
+            report(take, 4, [892, 730, 342, 150], summary)
+        else:
+            report(take, 4, [892, 528, 342, 176 if number == 4 else 228], summary)
+        if number == 4:
+            unload = add("T8GroovaRelease", [425, 772, 395, 85],
+                         ("生成后卸载本模型", "Release this model after synthesis"),
+                         [], [("model", MODEL), ("audio", "AUDIO")], [("report", "STRING")], violet)
+            link(loader, 0, unload, 0)
+            link(take, 0, unload, 1)
+            route(unload, 0, (380, 227), (380, 727))
+            route(unload, 1, (855, 672), (797, 719), (414, 719), (390, 768))
+            report(unload, 0, [892, 772, 342, 123], ("卸载结果", "Release status"))
     lang = "zh" if zh else "en"
     filename = f"{number:02d}-{lang.upper()}-{name}"
-    graph = dict(id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"t8groova/{lang}/{number}")), revision=0,
+    view = {"scale": {1: 0.78, 2: 0.73, 3: 0.69, 4: 0.73, 5: 0.89}[number], "offset": [66, 74]}
+    graph = dict(id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"t8groova/{lang}/{number}")), revision=1,
                  last_node_id=len(nodes), last_link_id=len(links), nodes=nodes, links=links, groups=[],
-                 config={}, extra={"ds": {"scale": {1: 0.85, 2: 0.74, 3: 0.51, 4: 0.78, 5: 0.95}[number], "offset": [70, 48]}}, version=0.4)
-    if number == 4:
-        # Native 0.4 reroutes keep the unload connections clear of the prompt editor.
-        model_link, audio_link = (pin["link"] for pin in unload["inputs"])
-        graph["extra"].update(
-            linkExtensions=[{"id": model_link, "parentId": 3}, {"id": audio_link, "parentId": 4}],
-            reroutes=[
-                {"id": 1, "pos": [390, 230], "linkIds": [model_link]},
-                {"id": 2, "pos": [390, 760], "parentId": 1, "linkIds": [model_link]},
-                {"id": 3, "pos": [485, 875], "parentId": 2, "linkIds": [model_link]},
-                {"id": 4, "pos": [962, 740], "linkIds": [audio_link]},
-            ],
-        )
+                 config={}, extra={"ds": view}, version=0.4)
+    if reroutes:
+        graph["extra"].update(linkExtensions=extensions, reroutes=reroutes)
     write(f"example_workflows/{filename}.json", graph)
 
 

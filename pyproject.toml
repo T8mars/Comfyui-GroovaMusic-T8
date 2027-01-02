@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-groovamusic-t8"
-version = "1.0.0"
+version = "1.0.1"
 description = "Native, in-process GroovaMusic Producer research nodes for ComfyUI by T8star"
 requires-python = ">=3.10"
 dependencies = ["safetensors>=0.5.2", "tokenizers>=0.20"]

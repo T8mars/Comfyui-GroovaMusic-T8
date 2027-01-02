@@ -49,6 +49,42 @@ class Runtime(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.api.resolve("../../unregistered")
 
+    def test_auto_skips_broken_first_directory_but_keeps_it_selectable(self):
+        missing = self.home / "incomplete"
+        ready = self.home / "complete"
+        last = self.home / "other"
+        for folder in (missing, ready, last):
+            (folder / "groova").mkdir(parents=True)
+            self.roots.append(folder)
+
+        def verify_directory(folder):
+            if folder == missing:
+                raise ValueError("missing msvae")
+            if folder == last:
+                raise AssertionError("stop inspecting once a usable root has been found")
+
+        with patch.object(self.api.checkpoint, "inspect", side_effect=verify_directory):
+            self.assertEqual(self.api.resolve("auto"), ready.resolve())
+            self.assertEqual(self.api.resolve("incomplete"), missing.resolve())
+            self.assertEqual(self.api.resolve("other"), last.resolve())
+
+    def test_misregistered_tensor_subfolder_is_diagnosable(self):
+        wrong = self.home / "download" / "groova"
+        wrong.mkdir(parents=True)
+        (wrong / "model.safetensors").touch()
+        self.roots.append(wrong)
+        self.assertEqual(self.api.resolve("auto"), wrong.resolve())
+        with self.assertRaisesRegex(ValueError, "parent"):
+            self.api.checkpoint.inspect(self.api.resolve("auto"))
+
+    def test_standalone_verification_uses_whole_progress_bar(self):
+        progress = self.api.Progress(verify_only=True)
+        progress("verify", 50, 100)
+        progress.bar.update_absolute.assert_called_once_with(500, 1000)
+        progress("verify", 100, 100)
+        progress.bar.update_absolute.assert_called_with(1000, 1000)
+        self.assertEqual(self.mm.throw_exception_if_processing_interrupted.call_count, 2)
+
     def test_one_handle_can_release_without_affecting_others(self):
         with patch.object(self.api.checkpoint, "inspect"):
             h = self.api.Handle(self.home, "cpu", "balanced")
